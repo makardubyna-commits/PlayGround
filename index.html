@@ -47,7 +47,24 @@ function drawSky(t){let nightFactor=gameStarted&&nightTimer>0?1:0;let horizon=H*
 function drawTree(t){let p=project(t.x,0,t.z);if(!p||p.depth>74)return;let s=p.scale*t.scale;if(s<.7)return;let x=p.x,y=p.y,base=y,ht=5.8*s,wide=1.85*s;let fog=clamp((p.depth-23)/55,0,.8),shade=nightTimer>0;
  ellipse(x,base+2*s,wide*.78,Math.max(1,s*.22),`rgba(0,0,0,${shade?.29:.18})`);
  polygon([[x-wide*.20,base],[x-wide*.12,base-ht*.57],[x-wide*.035,base-ht*.86],[x+wide*.12,base-ht*.56],[x+wide*.2,base]],shade?'#342c20':'#55422a');
- for(let k=0;k<3;k++){let yy=base-ht*(.28+k*.22),rw=wide*(1.18-k*.12),peak=base-ht*(.53+k*.20);polygon([[x-rw,yy],[x,peak],[x+rw,yy]],shade?['#17271e','#1b2c21','#203225'][k]:['#34452c','#3d5131','#465b35'][k]);polygon([[x,peak],[x+rw,yy],[x+rw*.45,yy+ht*.02]],shade?['#0e1b17','#122019','#17261a'][k]:'#293b27')}
+ // Feathery alpha-cut silhouette: each branch carries separated needle sprays.
+ const branchTone=shade?'#263126':'#57482e';
+ const needleTones=shade?['#101d17','#17291c','#203622','#30462a']:['#243923','#34502d','#486338','#5b7040'];
+ for(let tier=0;tier<5;tier++){
+  let rise=.23+tier*.135,reach=wide*(.98-tier*.115),startY=base-ht*rise,endY=startY+ht*(.12-tier*.009);
+  for(let side of [-1,1]){
+   let sx=x+side*wide*.035,ex=x+side*reach;
+   ctx.strokeStyle=branchTone;ctx.lineWidth=Math.max(.7,s*(.10-tier*.009));ctx.beginPath();ctx.moveTo(sx,startY);ctx.lineTo(ex,endY);ctx.stroke();
+   for(let n=0;n<6;n++){
+    let u=.12+n*.145,bx=sx+(ex-sx)*u,by=startY+(endY-startY)*u,spread=s*(.56-tier*.055)*(1-u*.28);
+    ctx.fillStyle=needleTones[(n+tier+(t.kind>.5?1:0))%needleTones.length];ctx.beginPath();
+    ctx.moveTo(bx,by);ctx.lineTo(bx+side*spread*.43,by-spread*.72);ctx.lineTo(bx+side*spread*.22,by+spread*.06);ctx.closePath();
+    ctx.moveTo(bx+side*spread*.09,by+spread*.02);ctx.lineTo(bx+side*spread*.68,by-spread*.42);ctx.lineTo(bx+side*spread*.39,by+spread*.20);ctx.closePath();
+    ctx.moveTo(bx-side*spread*.02,by+spread*.03);ctx.lineTo(bx+side*spread*.53,by+spread*.37);ctx.lineTo(bx+side*spread*.26,by+spread*.17);ctx.closePath();ctx.fill();
+    if(s>7){ctx.strokeStyle=needleTones[3];ctx.lineWidth=Math.max(.45,s*.018);ctx.beginPath();ctx.moveTo(bx+side*spread*.12,by-spread*.06);ctx.lineTo(bx+side*spread*.34,by-spread*.40);ctx.moveTo(bx+side*spread*.22,by+spread*.04);ctx.lineTo(bx+side*spread*.48,by-spread*.20);ctx.stroke()}
+   }
+  }
+ }
  if(fog>.01){ctx.globalAlpha=fog*.5;polygon([[x-wide,base-ht*.95],[x+wide,base-ht*.95],[x+wide,base],[x-wide,base]],nightTimer>0?'#34443a':'#77775c');ctx.globalAlpha=1}
 }
 function drawEnemy(e){let p=project(e.x,0,e.z);if(!p||p.depth>58)return;let s=p.scale*e.scale,x=p.x,y=p.y,body=s*1.35;if(body<2)return;
